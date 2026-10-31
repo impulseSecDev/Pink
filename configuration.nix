@@ -42,7 +42,7 @@
 
   swapDevices = [{
     device = "/var/lib/swapfile";
-    size = 8 * 1024;
+    size = 4 * 1024;
   }];
 
   services.fstrim = {
@@ -140,7 +140,6 @@
     wget
     pavucontrol
     networkmanagerapplet
-    btop
     gitFull
     usbutils
     coreutils-full

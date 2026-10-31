@@ -64,42 +64,28 @@ home.sessionVariables = {
     swaybg
     swaybg
     waybar
-    waypaper
-    wayvr
-    xwayland-satellite
-
+    #waypaper
     # --- WEB BROWSERS & INTERNET TOOLS ---
     brave
     chromium
     firefox
-    tor-browser
-    vivaldi
 
     # --- SYSTEM ADMINISTRATION, HARDWARE MONITORING & DISK MANAGEMENT ---
     exfatprogs
     file-roller
     gnome-disk-utility
     gparted
-    nvtopPackages.amd
     openvpn
     oprofile
-    proton-vpn
-    qemu
     tlrc
 
     # --- VIRTUALIZATION, CONTAINERS & GAMING ---
 
     # --- MULTIMEDIA, CREATIVE & OFFICE APPLICATIONS ---
-    anki
-    bitwarden-cli
-    bitwarden-desktop
     easyeffects
     gh
-    gnome-pomodoro
     gnome-software
     grim #screenshot tool
-    mediawriter
-    mousam
     mpv
     nautilus
     #osc.packages.${pkgs.system}.default
@@ -109,7 +95,6 @@ home.sessionVariables = {
     satty #image editor used with screenshot tool
     slurp # used with screenshot tool
     vlc
-    xmind
 
     # --- TERMINAL MULTIPLEXING & SECURITY ---
     tmux
