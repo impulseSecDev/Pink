@@ -5,44 +5,51 @@
 { config, pkgs, lib, ... }:
 
 {
-  imports =
-    [ # Include the results of the hardware scan.
-      ./hardware-configuration.nix
-      ./user.nix
-      ./networking.nix
-      ./environment.nix
-      ./services.nix
-      ./programs.nix
-      ./virtualization.nix
-    ];
+  imports = [
+    ./hardware-configuration.nix
+    ./user.nix
+    ./networking.nix
+    ./environment.nix
+    ./services.nix
+    ./programs.nix
+    ./virtualization.nix
+  ];
 
-  # Use the systemd-boot EFI boot loader.
-  boot.loader.systemd-boot.enable = true;     
-  boot.loader.systemd-boot.editor = true;    
+  # UEFI boot. If early Insyde firmware fights systemd-boot,
+  # switch to GRUB instead of debugging EFI vars.
+  boot.loader.systemd-boot.enable = true;
+  boot.loader.systemd-boot.editor = true;
   boot.loader.efi.canTouchEfiVariables = true;
-  
+
   nix.settings = {
     experimental-features = [
       "nix-command"
       "flakes"
     ];
+    auto-optimise-store = true;
   };
 
-
+  # Default release kernel avoids needless churn for v4l2loopback on older hardware.
   boot.kernelPackages = pkgs.linuxPackages;
 
-  # Extra Kernel Modules - v4l2loopback
   boot.extraModulePackages = with config.boot.kernelPackages; [
     v4l2loopback
   ];
 
   boot.initrd.systemd.enable = true;
+  boot.initrd.kernelModules = [ "i915" ];
+  boot.blacklistedKernelModules = [ "nvidia" ];
+
   hardware.enableRedistributableFirmware = true;
 
+  # Keep nomodeset isolated to a fallback boot entry.
+  specialisation.safe-graphics.configuration = {
+    boot.kernelParams = [ "nomodeset" ];
+  };
 
   swapDevices = [{
     device = "/var/lib/swapfile";
-    size = 4 * 1024;
+    size = 8 * 1024;
   }];
 
   services.fstrim = {
@@ -51,56 +58,33 @@
   };
 
   networking.hostName = "Pink";
-  networking.networkmanager.enable = true;  # Easiest to use and most distros use this by default.
+  networking.networkmanager.enable = true;
 
-  # Set your time zone.
   time.timeZone = "America/Detroit";
   services.ntp.enable = true;
 
-  # Select internationalisation properties.
   i18n.defaultLocale = "en_US.UTF-8";
   console = {
     font = "Lat2-Terminus16";
-    #keyMap = "us";
-    useXkbConfig = true; # use xkbOptions in tty.
+    useXkbConfig = true;
   };
-
-  boot.blacklistedKernelModules = [ "nvidia" ];
-
-  boot.kernelModules = [
-    "v4l2loopback"
-  ];
 
   security.polkit.enable = true;
 
-  # Enable the X11 windowing system.
   services.xserver.enable = true;
-
-#keep nomodeset as a boot option to not get locked out
-  specialisation.safe-graphics.configuration = {
-    #boot.kernelParams = [ "nomodeset" ];
-  };
-
-  services.journald.extraConfig = "SyncIntervalSec=0";
-
-  #boot.initrd.kernelModules = [ "i915" ];
-   boot.kernelParams = [
-   ];
-
-  hardware.graphics = {
-    enable = true;
-    enable32Bit = true;
-  };
-
-  environment.sessionVariables = {
-  };
-
-  # Configure keymap in X11
   services.xserver.xkb.layout = "us";
   # services.xserver.xkbOptions = "eurosign:e,caps:escape";
 
+  services.journald.extraConfig = "SyncIntervalSec=0";
 
-  # Enable sound and Pipewire
+  # Mesa picks `crocus` automatically for HD Graphics 3000 (OpenGL 3.3, no Vulkan).
+  hardware.graphics = {
+    enable = true;
+    extraPackages = with pkgs; [
+      intel-vaapi-driver # i965 VA-API (H.264/MPEG-2/VC-1; no VP9/AV1 on Sandy Bridge)
+    ];
+  };
+
   services.pulseaudio.enable = false;
   security.rtkit.enable = true;
   services.pipewire = {
@@ -110,29 +94,22 @@
     pulse.enable = true;
     extraConfig = {
       pipewire-pulse = {
-        pulse.min.quantum = "1024/48000";
+        "pulse.min.quantum" = "1024/48000";
       };
     };
-  };  
+  };
 
-  # services.jack = {
-  #   jackd.enable = true;
-  #   alsa.enable = false;
-  #   loopback.enable = true;
-  # };
-
-  # Disable root password
   users.users.root.hashedPassword = "!";
 
-  # System packages
   environment.systemPackages = with pkgs; [
-    btop-rocm
     wget
     pavucontrol
     networkmanagerapplet
+    btop
     gitFull
     usbutils
     coreutils-full
+    labwc
     udiskie
     zip
     unzip
@@ -142,14 +119,13 @@
     nix-index
     lxqt.lxqt-policykit
     polkit_gnome
-    tpm2-tss
   ];
 
   nixpkgs.config.allowUnfree = true;
 
-  # Fonts
   fonts = {
-    fontconfig.enable = true; # prevents font cache corruption
+    fontconfig.enable = true;
+    fontDir.enable = true;
     packages = with pkgs; [
       noto-fonts
       noto-fonts-cjk-sans
@@ -162,21 +138,15 @@
       nerd-fonts.hack
       nerd-fonts.victor-mono
       nerd-fonts.jetbrains-mono
-      dejavu_fonts #required for bottles
+      dejavu_fonts
     ];
   };
 
-  # Uncomment if Bluetooth needed
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = false;
   };
-
   services.blueman.enable = true;
-
-  fonts.fontDir.enable = true;
-
-  nix.settings.auto-optimise-store = true;
 
   environment = {
     shellAliases = {
@@ -187,8 +157,11 @@
       EDITOR = "nvim";
       SUDO_EDITOR = "nvim";
       VISUAL = "nvim";
-    };  
+    };
+    sessionVariables = {
+      LIBVA_DRIVER_NAME = "i965";
+    };
   };
-  
-  system.stateVersion = "26.05"; # Did you read the comment?
+
+  system.stateVersion = "26.05";
 }
