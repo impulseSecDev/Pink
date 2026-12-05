@@ -78,32 +78,21 @@
 
 #keep nomodeset as a boot option to not get locked out
   specialisation.safe-graphics.configuration = {
-    boot.kernelParams = [ "nomodeset" ];
+    #boot.kernelParams = [ "nomodeset" ];
   };
 
   services.journald.extraConfig = "SyncIntervalSec=0";
 
   #boot.initrd.kernelModules = [ "i915" ];
    boot.kernelParams = [
-     "modprobe.blacklist=i915"
-     "intel_idle.max_cstate=1"
-     "processor.max_cstate=1"
-     "intel_iommu=off"
-     "video=HDMI-A-1:d"
-     #"video=eDP-1:d"
    ];
 
   hardware.graphics = {
     enable = true;
-    extraPackages = with pkgs; [
-      # Required for modern Intel GPUs (Xe iGPU and ARC)
-      intel-vaapi-driver     # VA-API (iHD) userspace
-      vpl-gpu-rt             # oneVPL (QSV) runtime
-    ];
+    enable32Bit = true;
   };
 
   environment.sessionVariables = {
-    LIBVA_DRIVER_NAME = "i915";     # Prefer the modern iHD backend
   };
 
   # Configure keymap in X11
@@ -137,6 +126,7 @@
 
   # System packages
   environment.systemPackages = with pkgs; [
+    btop-rocm
     wget
     pavucontrol
     networkmanagerapplet
